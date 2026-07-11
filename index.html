@@ -20072,17 +20072,81 @@ setTimeout(function(){ try { chequearRecordatorioRespaldo(); } catch(e){} }, 150
       }
       .row > *, .field-row > *{ width:100% !important; }
 
-      /* ---- EXCEPCIÓN: filas de precio/IVA/total del portón ----
-         Deben quedar label-izquierda / valor-derecha en la MISMA línea,
-         no apiladas. La regla .row de arriba las rompía. ---- */
-      .prow,
-      #iva-row, #p-desc-row, #p-col-row,
+      /* ---- EXCEPCIÓN: panel de PRECIO del portón (#precio-panel) ----
+         Sus filas son <div style="display:flex;justify-content:space-between">
+         SIN clase, así que no se pueden seleccionar por nombre. Apuntamos al
+         contenedor y arreglamos todo adentro:
+         - las filas label/valor quedan horizontales (no apiladas)
+         - la grilla .g2 (Multiplicador/Descuento/Colocación) se apila en columna
+         - nada desborda el ancho del celular ---- */
+      #precio-panel{ width:100% !important; box-sizing:border-box; overflow-x:hidden; }
+      /* Grilla superior de inputs: una columna */
+      #precio-panel .g2{
+        display:flex !important; flex-direction:column !important; gap:12px !important; width:100%;
+      }
+      #precio-panel .g2 > div{ width:100% !important; }
+      #precio-panel .g2 input{ width:100% !important; box-sizing:border-box; }
+      /* TODAS las filas de desglose (label izquierda / valor derecha) horizontales.
+         Selecciona los <div> hijos directos del recuadro gris que son flex. */
+      #precio-panel > div:last-child > div{
+        display:flex !important; flex-direction:row !important;
+        justify-content:space-between !important; align-items:center !important;
+        gap:10px !important; width:100% !important; flex-wrap:nowrap !important;
+        box-sizing:border-box;
+      }
+      /* El valor/precio a la derecha no se parte ni se encoge */
+      #precio-panel > div:last-child > div > span:last-child{
+        white-space:nowrap; flex-shrink:0; text-align:right;
+      }
+      /* El label a la izquierda puede envolver si es largo */
+      #precio-panel > div:last-child > div > span:first-child{
+        white-space:normal; word-break:break-word; min-width:0;
+      }
+      /* Cuotas: la fila interna (nombre + checkbox "Mostrar") no se rompe */
       #cuotas-portones > div{
         display:flex !important; flex-direction:row !important;
         justify-content:space-between !important; align-items:center !important;
         gap:8px !important; width:100% !important; flex-wrap:nowrap !important;
       }
-      .prow > *, #iva-row > *, #p-desc-row > *{ width:auto !important; }
+      /* Radios de IVA / colocación: que envuelvan en vez de desbordar */
+      #precio-panel label.sub-lbl{ white-space:normal !important; }
+
+      /* ---- Listado "Portones cotizados" ----
+         Cada item es un flex: [nombre flexible] [Cant.+Editar+× fijos].
+         La regla "* max-width" de antes colapsaba el nombre y lo partía
+         letra por letra, encimando los controles. Reglas precisas: ---- */
+      #card-portones-guardados, #portones-guardados-list{
+        width:100% !important; max-width:100% !important; box-sizing:border-box;
+      }
+      /* La cabecera clickeable de cada portón: nombre arriba, controles abajo,
+         apilados en vez de encimados, para que el texto tenga todo el ancho. */
+      #portones-guardados-list > div > div:first-child{
+        flex-wrap:wrap !important; gap:8px !important;
+      }
+      /* El bloque del nombre ocupa toda la fila y fluye normal */
+      #portones-guardados-list > div > div:first-child > div:first-child{
+        flex:1 1 100% !important; min-width:0 !important;
+      }
+      #portones-guardados-list > div > div:first-child > div:first-child > div{
+        white-space:normal !important; word-break:normal !important;
+        overflow-wrap:anywhere;
+      }
+      /* Los controles (Cant./Editar/×) en su propia fila, alineados a la derecha */
+      #portones-guardados-list > div > div:first-child > div:last-child{
+        flex:1 1 100% !important; justify-content:flex-end !important;
+        margin-right:0 !important;
+      }
+      /* Grilla de motores dentro del detalle: que entre en el ancho */
+      #portones-guardados-list .motorgrid{
+        display:grid !important; grid-template-columns:repeat(2,1fr) !important; gap:6px !important;
+      }
+
+      /* ---- Filas de precio con clase (por si aparecen) ---- */
+      .prow, #iva-row, #p-desc-row, #p-col-row{
+        display:flex !important; flex-direction:row !important;
+        justify-content:space-between !important; align-items:center !important;
+        gap:8px !important; width:100% !important; flex-wrap:nowrap !important;
+      }
       input[type="text"], input[type="number"], select, textarea{
         width:100% !important; box-sizing:border-box; padding:12px 10px !important; border-radius:10px !important;
       }
