@@ -1,6 +1,22 @@
 <html lang="es"><head>
+<script>
+/* ==== LuMa móvil: interceptor de fotos (DEBE ir primero, antes de la app) ==== */
+(function(){
+  var GH_BASE='https://marcelomilanga.github.io/luma/img/';
+  function toGH(v){try{var s=String(v);var m=s.match(/^\.?\/?img\/(.+)$/);if(m)return GH_BASE+m[1];}catch(e){}return v;}
+  function parcharSrc(win){try{var p=win.HTMLImageElement&&win.HTMLImageElement.prototype;if(!p)return;var d=Object.getOwnPropertyDescriptor(p,'src');if(!d||!d.set||d.__lp)return;var os=d.set,og=d.get;Object.defineProperty(p,'src',{configurable:true,enumerable:d.enumerable,get:function(){return og?og.call(this):this.getAttribute('src');},set:function(v){os.call(this,toGH(v));}});Object.getOwnPropertyDescriptor(p,'src').__lp=true;}catch(e){}}
+  function parcharSetAttr(win){try{var p=win.Element&&win.Element.prototype;if(!p||p.__lsa)return;var o=p.setAttribute;p.setAttribute=function(n,v){if(this.tagName==='IMG'&&n==='src')v=toGH(v);return o.call(this,n,v);};p.__lsa=true;}catch(e){}}
+  function barrer(root){try{(root||document).querySelectorAll('img').forEach(function(im){var s=im.getAttribute('src')||'';if(/^\.?\/?img\//.test(s))im.setAttribute('src',toGH(s));});}catch(e){}}
+  parcharSrc(window);parcharSetAttr(window);
+  window.__lumaToGH=toGH;window.__lumaBarrer=barrer;
+  document.addEventListener('DOMContentLoaded',function(){barrer(document);});
+  var _open=window.open;
+  window.open=function(){var w=_open.apply(window,arguments);try{if(w){var fix=function(){try{parcharSrc(w);parcharSetAttr(w);barrer(w.document);}catch(e){}};fix();[30,120,300,700,1500,3000].forEach(function(ms){setTimeout(fix,ms);});}}catch(e){}return w;};
+})();
+</script>
+
 <meta charset="UTF-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self' data: blob:; connect-src 'self' https://dolarapi.com; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data:; worker-src 'self' blob: https://cdnjs.cloudflare.com;">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self' data: blob:; connect-src 'self' https://dolarapi.com; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: https://marcelomilanga.github.io; worker-src 'self' blob: https://cdnjs.cloudflare.com;">
 <title>LuMa · Presupuestador</title>
 <style>
 
@@ -19986,6 +20002,9 @@ setTimeout(function(){ try { chequearRecordatorioRespaldo(); } catch(e){} }, 150
       '.home-card.area-contable{display:none!important}',
       '.home-card.area-ventas{display:none!important}',
       '.home-card.area-produccion{display:none!important}',
+      /* Dashboard superior del inicio: dólar del día, ventas, neto, por cobrar */
+      '#dash-inicio{display:none!important}',
+      /* NOTA: el botón ⚙️ Ajustes flotante SE DEJA — es el acceso a Precios */
       /* Topbar: tabs no deseados */
       '#tab-contable, #tab-ventas, #tab-produccion{display:none!important}',
       /* dentro de "Generar", ocultar botón Cortinas (splash + topbar) */
@@ -20052,6 +20071,18 @@ setTimeout(function(){ try { chequearRecordatorioRespaldo(); } catch(e){} }, 150
         display:flex !important; flex-direction:column !important; gap:8px !important; width:100%;
       }
       .row > *, .field-row > *{ width:100% !important; }
+
+      /* ---- EXCEPCIÓN: filas de precio/IVA/total del portón ----
+         Deben quedar label-izquierda / valor-derecha en la MISMA línea,
+         no apiladas. La regla .row de arriba las rompía. ---- */
+      .prow,
+      #iva-row, #p-desc-row, #p-col-row,
+      #cuotas-portones > div{
+        display:flex !important; flex-direction:row !important;
+        justify-content:space-between !important; align-items:center !important;
+        gap:8px !important; width:100% !important; flex-wrap:nowrap !important;
+      }
+      .prow > *, #iva-row > *, #p-desc-row > *{ width:auto !important; }
       input[type="text"], input[type="number"], select, textarea{
         width:100% !important; box-sizing:border-box; padding:12px 10px !important; border-radius:10px !important;
       }
@@ -20059,6 +20090,39 @@ setTimeout(function(){ try { chequearRecordatorioRespaldo(); } catch(e){} }, 150
       /* ---- Tablas: scroll horizontal en vez de romper el layout ---- */
       table{ display:block; overflow-x:auto; -webkit-overflow-scrolling:touch; white-space:nowrap; }
       .card table{ font-size:14px !important; }
+
+      /* ---- EXCEPCIÓN: panel de precios ----
+         Estas tablas tienen anchos de columna en % y encabezado <thead>.
+         Convertirlas a display:block (regla de arriba) las desalinea.
+         Las forzamos a comportarse como tabla real y encogemos para que
+         entren en el ancho del celular sin desfasarse. ---- */
+      #panel-precios table{
+        display:table !important; width:100% !important; table-layout:fixed !important;
+        white-space:normal !important; overflow-x:visible !important; border-collapse:collapse !important;
+      }
+      #panel-precios thead, #panel-precios tbody, #panel-precios tr{ display:table-row-group; }
+      #panel-precios thead{ display:table-header-group; }
+      #panel-precios tr{ display:table-row !important; }
+      #panel-precios th, #panel-precios td{
+        display:table-cell !important; padding:6px 4px !important;
+        font-size:12px !important; word-break:break-word; white-space:normal !important;
+        vertical-align:middle;
+      }
+      /* Input de precio: que se adapte a la celda, no ancho fijo de 65px */
+      #panel-precios td input[type="number"]{
+        width:100% !important; min-width:52px; max-width:90px; box-sizing:border-box;
+        padding:8px 6px !important; font-size:14px !important;
+      }
+      /* Botón guardar: compacto para que no empuje las columnas */
+      #panel-precios td button, #panel-precios .btn{
+        padding:8px 8px !important; font-size:11px !important; white-space:nowrap;
+      }
+      /* El contenedor interno de 900px que centra todo -> full width en celu */
+      #panel-precios > div{ max-width:100% !important; }
+      /* Grilla de proveedores: tarjetas más chicas para que entren 2 por fila */
+      #precios-grid{ grid-template-columns:repeat(2,1fr) !important; }
+      #panel-precios h1{ font-size:22px !important; }
+      #panel-precios h2{ font-size:17px !important; }
 
       /* ---- Checkboxes/labels de opciones ---- */
       .op-lbl{ display:flex !important; align-items:center; gap:10px; padding:12px 8px !important;
